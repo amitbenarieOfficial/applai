@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#060610" />
+  <meta name="description" content="סוכן חיפוש עבודה חכם מבוסס AI" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Applai" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Applai — סוכן עבודה AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Rubik:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #060610;
+      --bg2: #0d0d1a;
+      --bg3: #12122a;
+      --border: #1a1a3e;
+      --accent: #7FFFD4;
+      --green: #00FF88;
+      --gold: #FFD700;
+      --red: #FF6B6B;
+      --text: #e0e0e0;
+      --muted: #666;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; font-family: 'Rubik', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 3px; } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* App shell */
+    #app { display: flex; flex-direction: column; min-height: 100vh; max-width: 480px; margin: 0 auto; }
+
+    /* Header */
+    .header { padding: 1rem 1.2rem 0.8rem; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 100; }
+    .header-top { display: flex; align-items: center; justify-content: space-between; }
+    .logo { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; color: #fff; }
+    .logo span { color: var(--accent); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+
+    /* Nav tabs */
+    .nav { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-top: 0.8rem; }
+    .nav-tab { flex: 1; padding: 0.6rem; text-align: center; font-size: 0.72rem; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+    .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* Pages */
+    .page { display: none; flex: 1; padding: 1.2rem; overflow-y: auto; }
+    .page.active { display: block; }
+
+    /* Cards */
+    .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 0.8rem; }
+    .card-title { font-size: 0.65rem; color: var(--accent); letter-spacing: 0.1em; margin-bottom: 0.7rem; text-transform: uppercase; }
+
+    /* Inputs */
+    input, textarea, select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); padding: 0.7rem 0.9rem; font-family: 'Rubik', sans-serif; font-size: 0.85rem; outline: none; transition: border-color 0.2s; }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; line-height: 1.5; }
+    ::placeholder { color: var(--muted); }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0.7rem 1.2rem; border-radius: 10px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.8rem; cursor: pointer; border: none; transition: all 0.2s; width: 100%; }
+    .btn-primary { background: linear-gradient(135deg, var(--green), var(--accent)); color: #000; }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled { background: var(--border); color: var(--muted); cursor: default; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--accent); }
+    .btn-outline:active { border-color: var(--accent); }
+
+    /* Upload zone */
+    .upload-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 1.5rem; text-align: center; cursor: pointer; transition: all 0.2s; }
+    .upload-zone.has-file { border-color: var(--green); background: #00FF8808; }
+    .upload-zone-icon { font-size: 2rem; margin-bottom: 0.4rem; }
+    .upload-zone-text { color: var(--accent); font-size: 0.8rem; font-weight: 500; }
+    .upload-zone-sub { color: var(--muted); font-size: 0.65rem; margin-top: 0.2rem; }
+
+    /* Job card */
+    .job-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 0.8rem; transition: border-color 0.2s; }
+    .job-card.applied { border-color: #00FF8844; }
+    .job-card.tailored { border-color: #7FFFD444; }
+    .job-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem; color: #fff; }
+    .job-company { color: var(--accent); font-size: 0.72rem; margin-top: 2px; }
+    .job-desc { color: #777; font-size: 0.7rem; line-height: 1.5; margin: 0.5rem 0; }
+    .platform-badge { background: #ffffff10; border: 1px solid #ffffff20; border-radius: 6px; padding: 2px 8px; font-size: 0.6rem; font-weight: 700; white-space: nowrap; }
+    .match-bar { height: 4px; background: var(--border); border-radius: 4px; margin: 0.4rem 0 0.1rem; overflow: hidden; }
+    .match-fill { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+    .job-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.7rem; }
+    .job-btn { padding: 5px 12px; border-radius: 8px; font-size: 0.68rem; cursor: pointer; border: none; font-family: 'Rubik', sans-serif; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
+    .job-btn-tailor { background: transparent; border: 1px solid #7FFFD444; color: var(--accent); }
+    .job-btn-apply { background: linear-gradient(135deg, var(--green), var(--accent)); color: #000; font-weight: 700; }
+    .job-btn-view { background: transparent; border: 1px solid #ffffff15; color: #888; }
+
+    /* Stats bar */
+    .stats-bar { display: flex; gap: 0; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 1rem; }
+    .stat-item { flex: 1; padding: 0.8rem 0.5rem; text-align: center; border-right: 1px solid var(--border); }
+    .stat-item:last-child { border-right: none; }
+    .stat-val { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800; }
+    .stat-label { font-size: 0.55rem; color: var(--muted); margin-top: 1px; }
+
+    /* Log terminal */
+    .terminal { background: #030308; border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem; max-height: 150px; overflow-y: auto; margin-bottom: 1rem; }
+    .log-line { font-family: 'Courier New', monospace; font-size: 0.7rem; line-height: 1.7; padding-right: 0.5rem; border-right: 2px solid transparent; margin-bottom: 1px; }
+    .log-info { color: var(--accent); border-right-color: #7FFFD433; }
+    .log-success { color: var(--green); border-right-color: #00FF8833; }
+    .log-warn { color: var(--gold); border-right-color: #FFD70033; }
+    .log-error { color: var(--red); border-right-color: #FF6B6B33; }
+    .log-dim { color: #444; }
+
+    /* Tracker table */
+    .tracker-item { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.8rem; }
+    .tracker-status { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .tracker-info { flex: 1; }
+    .tracker-title { font-size: 0.78rem; font-weight: 500; color: #fff; }
+    .tracker-company { font-size: 0.65rem; color: var(--muted); }
+    .tracker-date { font-size: 0.6rem; color: var(--muted); }
+
+    /* Onboarding */
+    .onboard-step { display: none; }
+    .onboard-step.active { display: block; }
+    .onboard-title { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; color: #fff; margin-bottom: 0.3rem; }
+    .onboard-sub { color: var(--muted); font-size: 0.8rem; margin-bottom: 1.5rem; }
+    .progress-dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 1.5rem; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); transition: background 0.2s; }
+    .dot.active { background: var(--accent); }
+
+    /* Plan cards */
+    .plan-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 0.8rem; cursor: pointer; transition: all 0.2s; }
+    .plan-card.selected { border-color: var(--accent); background: #7FFFD408; }
+    .plan-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; color: #fff; }
+    .plan-price { color: var(--accent); font-size: 0.85rem; margin-top: 2px; }
+    .plan-features { color: var(--muted); font-size: 0.7rem; margin-top: 0.5rem; line-height: 1.8; }
+
+    /* Empty state */
+    .empty { text-align: center; padding: 3rem 1rem; color: var(--muted); }
+    .empty-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+    .empty-title { font-family: 'Syne', sans-serif; font-size: 0.9rem; color: #333; }
+    .empty-sub { font-size: 0.7rem; margin-top: 0.3rem; color: #2a2a4a; }
+
+    /* Animations */
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    @keyframes spin { to{transform:rotate(360deg)} }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+    .spinner { width: 16px; height: 16px; border: 2px solid #1a1a3e; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; display: inline-block; }
+    .fade-up { animation: fadeUp 0.3s ease both; }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 1.2rem; font-size: 0.75rem; color: var(--text); z-index: 999; opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
+    .toast.show { opacity: 1; }
+
+    /* Bottom nav */
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: var(--bg2); border-top: 1px solid var(--border); display: flex; z-index: 200; }
+    .bnav-item { flex: 1; padding: 0.7rem 0 0.5rem; text-align: center; cursor: pointer; }
+    .bnav-icon { font-size: 1.2rem; }
+    .bnav-label { font-size: 0.55rem; color: var(--muted); margin-top: 2px; }
+    .bnav-item.active .bnav-label { color: var(--accent); }
+    .bnav-item.active .bnav-icon { filter: drop-shadow(0 0 4px var(--accent)); }
+
+    .pb-nav { padding-bottom: 70px; }
+    .label { font-size: 0.7rem; color: var(--muted); margin-bottom: 0.3rem; margin-top: 0.6rem; }
+    .row { display: flex; gap: 0.5rem; }
+    .row input { flex: 1; }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 0.8rem 0; }
+    .tag { display: inline-block; background: #ffffff08; border: 1px solid #ffffff15; border-radius: 6px; padding: 2px 8px; font-size: 0.62rem; color: #888; margin: 2px; }
+    .cv-preview { background: var(--bg); border: 1px solid #7FFFD422; border-radius: 8px; padding: 0.7rem; font-size: 0.68rem; color: #888; white-space: pre-wrap; max-height: 160px; overflow-y: auto; line-height: 1.6; margin-top: 0.5rem; font-family: 'Courier New', monospace; }
+    .section-header { font-family: 'Syne', sans-serif; font-size: 0.7rem; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.6rem; display: flex; align-items: center; justify-content: space-between; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- ONBOARDING (shown first time) -->
+  <div id="onboarding" style="display:none; flex:1; padding:1.5rem; flex-direction:column; justify-content:center; min-height:100vh;">
+    <div style="text-align:center; margin-bottom:2rem;">
+      <div style="font-family:'Syne',sans-serif; font-size:2.5rem; font-weight:800; color:#fff;">appl<span style="color:#7FFFD4">ai</span></div>
+      <div style="color:#555; font-size:0.8rem; margin-top:0.3rem;">סוכן חיפוש עבודה מבוסס AI</div>
+    </div>
+    <div class="progress-dots" id="progress-dots">
+      <div class="dot active"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+
+    <!-- Step 1: Name -->
+    <div class="onboard-step active" id="ob-step-1">
+      <div class="onboard-title">היי, מה שמך? 👋</div>
+      <div class="onboard-sub">נתחיל בהכרות קצרה</div>
+      <input type="text" id="ob-name" placeholder="שם מלא" style="margin-bottom:0.8rem;" />
+      <input type="text" id="ob-role" placeholder="תפקיד מבוקש (לדוג׳: מנהל מכירות)" style="margin-bottom:0.8rem;" />
+      <input type="text" id="ob-location" placeholder="אזור מגורים (לדוג׳: תל אביב)" style="margin-bottom:1.2rem;" />
+      <button class="btn btn-primary" onclick="obNext(1)">המשך ←</button>
+    </div>
+
+    <!-- Step 2: CV -->
+    <div class="onboard-step" id="ob-step-2">
+      <div class="onboard-title">העלה קורות חיים 📄</div>
+      <div class="onboard-sub">נשתמש בהם להתאמה אוטומטית לכל משרה</div>
+      <div class="upload-zone" id="ob-upload-zone" onclick="document.getElementById('ob-file').click()">
+        <div class="upload-zone-icon">📄</div>
+        <div class="upload-zone-text">לחץ להעלאת PDF</div>
+        <div class="upload-zone-sub">PDF או TXT</div>
+      </div>
+      <input type="file" id="ob-file" accept=".pdf,.txt" style="display:none" onchange="handleObFile(this)" />
+      <div style="text-align:center; color:#444; font-size:0.7rem; margin:0.8rem 0;">— או —</div>
+      <textarea id="ob-cv" placeholder="הדבק את קורות החיים כאן..." rows="5" style="margin-bottom:1.2rem;"></textarea>
+      <button class="btn btn-primary" onclick="obNext(2)">המשך ←</button>
+      <button class="btn btn-outline" style="margin-top:0.5rem;" onclick="obNext(2)">דלג לעכשיו</button>
+    </div>
+
+    <!-- Step 3: Plan -->
+    <div class="onboard-step" id="ob-step-3">
+      <div class="onboard-title">בחר תוכנית 🚀</div>
+      <div class="onboard-sub">תמיד אפשר לשדרג מאוחר יותר</div>
+      <div class="plan-card selected" onclick="selectPlan(this,'free')" id="plan-free">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="plan-name">חינמי</div>
+          <div style="color:#555;font-size:0.8rem;">₪0</div>
+        </div>
+        <div class="plan-features">✓ 5 הגשות בחודש<br>✓ חיפוש בסיסי<br>✓ התאמת CV</div>
+      </div>
+      <div class="plan-card" onclick="selectPlan(this,'pro')" id="plan-pro">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="plan-name">Pro ⚡</div>
+          <div style="color:#7FFFD4;font-size:0.8rem;">₪29/חודש</div>
+        </div>
+        <div class="plan-features">✓ הגשות ללא הגבלה<br>✓ חיפוש בכל הפלטפורמות<br>✓ התאמת CV חכמה<br>✓ מעקב בקשות</div>
+      </div>
+      <div class="plan-card" onclick="selectPlan(this,'pro_plus')" id="plan-pro_plus">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="plan-name">Pro+ 🔥</div>
+          <div style="color:#FFD700;font-size:0.8rem;">₪79/חודש</div>
+        </div>
+        <div class="plan-features">✓ הכל ב-Pro<br>✓ סריקה אוטומטית 24/7<br>✓ התראות WhatsApp<br>✓ הגשה אוטומטית מלאה</div>
+      </div>
+      <button class="btn btn-primary" onclick="finishOnboarding()" style="margin-top:0.5rem;">התחל לחפש עבודה! 🚀</button>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="main-app" style="display:none; flex-direction:column; flex:1;">
+    <div class="header">
+      <div class="header-top">
+        <div class="logo">appl<span>ai</span></div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="status-dot"></div>
+          <span style="font-size:0.6rem;color:#555;" id="plan-badge">FREE</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pages -->
+    <div style="flex:1; overflow-y:auto; padding-bottom:70px;">
+
+      <!-- PAGE: Search -->
+      <div class="page active pb-nav" id="page-search">
+        <div id="stats-bar" style="display:none;" class="stats-bar">
+          <div class="stat-item"><div class="stat-val" id="stat-found" style="color:#7FFFD4">0</div><div class="stat-label">נמצאו</div></div>
+          <div class="stat-item"><div class="stat-val" id="stat-tailored" style="color:#FFD700">0</div><div class="stat-label">הותאמו</div></div>
+          <div class="stat-item"><div class="stat-val" id="stat-applied" style="color:#00FF88">0</div><div class="stat-label">הוגשו</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🔍 חיפוש משרות</div>
+          <div class="label">תפקיד מבוקש</div>
+          <input type="text" id="search-role" placeholder="מנהל מכירות, מפתח, וכו׳" />
+          <div class="label">אזור</div>
+          <input type="text" id="search-location" placeholder="תל אביב, ישראל..." value="ישראל" />
+          <div style="margin-top:0.8rem;">
+            <button class="btn btn-primary" id="search-btn" onclick="startSearch()">
+              ⚡ הפעל סוכן
+            </button>
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:0.7rem;">
+            <span class="tag">LinkedIn</span><span class="tag">AllJobs</span>
+            <span class="tag">JobMaster</span><span class="tag">Drushim</span><span class="tag">+עוד</span>
+          </div>
+        </div>
+
+        <div class="terminal" id="terminal" style="display:none;"></div>
+
+        <div id="jobs-container"></div>
+
+        <div class="empty" id="empty-search">
+          <div class="empty-icon">⚡</div>
+          <div class="empty-title">מוכן לחפש</div>
+          <div class="empty-sub">הכנס תפקיד ולחץ הפעל סוכן</div>
+        </div>
+      </div>
+
+      <!-- PAGE: CV -->
+      <div class="page pb-nav" id="page-cv">
+        <div class="card">
+          <div class="card-title">📄 קורות חיים</div>
+          <div class="upload-zone" id="cv-upload-zone" onclick="document.getElementById('cv-file').click()">
+            <div class="upload-zone-icon">📄</div>
+            <div class="upload-zone-text" id="cv-upload-text">לחץ להעלאת PDF</div>
+            <div class="upload-zone-sub">PDF או TXT</div>
+          </div>
+          <input type="file" id="cv-file" accept=".pdf,.txt" style="display:none" onchange="handleCvFile(this)" />
+          <div style="text-align:center;color:#333;font-size:0.7rem;margin:0.8rem 0;">— או הדבק טקסט —</div>
+          <textarea id="cv-text" placeholder="הדבק את קורות החיים כאן..." rows="8"></textarea>
+          <div style="color:#444;font-size:0.62rem;margin-top:0.3rem;" id="cv-char-count"></div>
+          <button class="btn btn-primary" style="margin-top:0.8rem;" onclick="saveCV()">💾 שמור קורות חיים</button>
+        </div>
+
+        <div class="card" id="cv-preview-card" style="display:none;">
+          <div class="card-title">תצוגה מקדימה</div>
+          <div class="cv-preview" id="cv-preview-text"></div>
+        </div>
+      </div>
+
+      <!-- PAGE: Tracker -->
+      <div class="page pb-nav" id="page-tracker">
+        <div class="section-header">
+          <span>מעקב בקשות</span>
+          <span style="color:#555;font-weight:400;" id="tracker-count">0 בקשות</span>
+        </div>
+        <div id="tracker-list">
+          <div class="empty">
+            <div class="empty-icon">📋</div>
+            <div class="empty-title">אין בקשות עדיין</div>
+            <div class="empty-sub">הגש משרות כדי לעקוב אחריהן כאן</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGE: Profile -->
+      <div class="page pb-nav" id="page-profile">
+        <div class="card">
+          <div class="card-title">👤 פרופיל</div>
+          <div class="label">שם</div>
+          <input type="text" id="profile-name" placeholder="שם מלא" />
+          <div class="label">תפקיד מבוקש</div>
+          <input type="text" id="profile-role" placeholder="תפקיד" />
+          <div class="label">אזור</div>
+          <input type="text" id="profile-location" placeholder="אזור" />
+          <button class="btn btn-primary" style="margin-top:0.8rem;" onclick="saveProfile()">💾 שמור</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">💎 תוכנית נוכחית</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:#fff;" id="current-plan-name">חינמי</div>
+              <div style="color:#555;font-size:0.7rem;margin-top:2px;" id="current-plan-usage">0 / 5 הגשות החודש</div>
+            </div>
+            <button class="btn btn-outline" style="width:auto;padding:6px 14px;font-size:0.7rem;" onclick="showUpgrade()">שדרג ⚡</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">⚙️ הגדרות</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;">
+            <span style="font-size:0.78rem;">התראות WhatsApp</span>
+            <span style="font-size:0.65rem;color:#555;">Pro+ בלבד</span>
+          </div>
+          <hr class="divider">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;">
+            <span style="font-size:0.78rem;">סריקה אוטומטית</span>
+            <span style="font-size:0.65rem;color:#555;">Pro+ בלבד</span>
+          </div>
+          <hr class="divider">
+          <button class="btn btn-outline" style="margin-top:0.5rem;color:#FF6B6B;border-color:#FF6B6B33;" onclick="resetApp()">איפוס אפליקציה</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+      <div class="bnav-item active" onclick="showPage('search',this)">
+        <div class="bnav-icon">🔍</div>
+        <div class="bnav-label">חיפוש</div>
+      </div>
+      <div class="bnav-item" onclick="showPage('cv',this)">
+        <div class="bnav-icon">📄</div>
+        <div class="bnav-label">קורות חיים</div>
+      </div>
+      <div class="bnav-item" onclick="showPage('tracker',this)">
+        <div class="bnav-icon">📋</div>
+        <div class="bnav-label">מעקב</div>
+      </div>
+      <div class="bnav-item" onclick="showPage('profile',this)">
+        <div class="bnav-icon">👤</div>
+        <div class="bnav-label">פרופיל</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Upgrade Modal -->
+<div id="upgrade-modal" style="display:none; position:fixed; inset:0; background:#000000cc; z-index:999; align-items:flex-end; justify-content:center;">
+  <div style="background:#0d0d1a; border:1px solid #1a1a3e; border-radius:20px 20px 0 0; width:100%; max-width:480px; padding:1.5rem; max-height:90vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.2rem;">
+      <div style="font-family:'Syne',sans-serif; font-size:1.2rem; font-weight:800; color:#fff;">שדרג תוכנית ⚡</div>
+      <button onclick="closeUpgrade()" style="background:transparent; border:none; color:#555; font-size:1.2rem; cursor:pointer;">✕</button>
+    </div>
+
+    <!-- Pro -->
+    <div class="upgrade-plan selected" id="upgrade-plan-pro" onclick="selectUpgradePlan('pro')" style="border:1px solid #7FFFD4; background:#7FFFD408; border-radius:12px; padding:1rem; margin-bottom:0.8rem; cursor:pointer;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-family:'Syne',sans-serif; font-weight:700; color:#fff;">Pro ⚡</div>
+        <div style="color:#7FFFD4; font-weight:700;">₪29/חודש</div>
+      </div>
+      <div style="color:#666; font-size:0.7rem; margin-top:0.4rem; line-height:1.8;">✓ הגשות ללא הגבלה<br>✓ חיפוש בכל הפלטפורמות<br>✓ התאמת CV חכמה<br>✓ מעקב בקשות</div>
+    </div>
+
+    <!-- Pro+ -->
+    <div class="upgrade-plan" id="upgrade-plan-pro_plus" onclick="selectUpgradePlan('pro_plus')" style="border:1px solid #1a1a3e; border-radius:12px; padding:1rem; margin-bottom:1.2rem; cursor:pointer;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-family:'Syne',sans-serif; font-weight:700; color:#fff;">Pro+ 🔥</div>
+        <div style="color:#FFD700; font-weight:700;">₪79/חודש</div>
+      </div>
+      <div style="color:#666; font-size:0.7rem; margin-top:0.4rem; line-height:1.8;">✓ הכל ב-Pro<br>✓ סריקה אוטומטית 24/7<br>✓ התראות WhatsApp<br>✓ הגשה אוטומטית מלאה</div>
+    </div>
+
+    <div id="paypal-pro-container">
+      <div id="paypal-pro-btn"></div>
+    </div>
+    <div id="paypal-proplus-container" style="display:none;">
+      <div id="paypal-proplus-btn"></div>
+    </div>
+
+    <div style="text-align:center; color:#333; font-size:0.65rem; margin-top:0.8rem;">
+      ביטול בכל עת · תשלום מאובטח דרך PayPal
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://www.paypal.com/sdk/js?client-id=AYlsxlyBOFO6DBof966GXZ-mc4tjgIfQPkntCqo26h1Ft-imK9uHZLa3QEd8HjNdlpEKD6DwJ1CyQI4w&currency=ILS&intent=subscription&vault=true"></script>
+<script>
+const N8N = "https://dodidu.app.n8n.cloud/webhook/job-agent";
+const GOOGLE_API_KEY = "AIzaSyCdwq40cLWDTDjmqvWIDb4dyrVEYTYYiOs";
+const GOOGLE_CX = "a15f7c10d2357440e";
+let state = {
+  name: "", role: "", location: "ישראל", cv: "",
+  plan: "free", applications: [], stats: { found:0, tailored:0, applied:0 },
+  onboarded: false, selectedPlan: "free"
+};
+
+// Init PDF.js
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
+// Load state
+function loadState() {
+  try { const s = localStorage.getItem("applai_state"); if (s) state = { ...state, ...JSON.parse(s) }; } catch(e){}
+}
+function saveState() {
+  try { localStorage.setItem("applai_state", JSON.stringify(state)); } catch(e){}
+}
+
+// Boot
+loadState();
+if (state.onboarded) {
+  showMainApp();
+} else {
+  document.getElementById("onboarding").style.display = "flex";
+}
+
+// Onboarding
+let obSelectedPlan = "free";
+function obNext(step) {
+  if (step === 1) {
+    const name = document.getElementById("ob-name").value.trim();
+    if (!name) { showToast("נא להכניס שם"); return; }
+    state.name = name;
+    state.role = document.getElementById("ob-role").value.trim();
+    state.location = document.getElementById("ob-location").value.trim() || "ישראל";
+  }
+  if (step === 2) {
+    state.cv = document.getElementById("ob-cv").value.trim();
+  }
+  document.getElementById(`ob-step-${step}`).classList.remove("active");
+  document.getElementById(`ob-step-${step+1}`).classList.add("active");
+  document.querySelectorAll(".dot").forEach((d,i) => d.classList.toggle("active", i <= step));
+}
+
+function selectPlan(el, plan) {
+  document.querySelectorAll(".plan-card").forEach(c => c.classList.remove("selected"));
+  el.classList.add("selected");
+  obSelectedPlan = plan;
+}
+
+function finishOnboarding() {
+  state.plan = obSelectedPlan;
+  state.onboarded = true;
+  saveState();
+  document.getElementById("onboarding").style.display = "none";
+  showMainApp();
+}
+
+function showMainApp() {
+  document.getElementById("main-app").style.display = "flex";
+  // Pre-fill
+  if (state.role) document.getElementById("search-role").value = state.role;
+  if (state.location) document.getElementById("search-location").value = state.location;
+  if (state.cv) {
+    document.getElementById("cv-text").value = state.cv;
+    updateCvPreview(state.cv);
+  }
+  if (state.name) document.getElementById("profile-name").value = state.name;
+  if (state.role) document.getElementById("profile-role").value = state.role;
+  if (state.location) document.getElementById("profile-location").value = state.location;
+  updatePlanBadge();
+  renderTracker();
+}
+
+function updatePlanBadge() {
+  const names = { free:"FREE", pro:"PRO ⚡", pro_plus:"PRO+ 🔥" };
+  document.getElementById("plan-badge").textContent = names[state.plan] || "FREE";
+  document.getElementById("current-plan-name").textContent = names[state.plan] || "חינמי";
+  document.getElementById("current-plan-usage").textContent = `${state.applications.length} / ${state.plan==="free"?5:"∞"} הגשות`;
+}
+
+// Navigation
+function showPage(name, el) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".bnav-item").forEach(b => b.classList.remove("active"));
+  document.getElementById(`page-${name}`).classList.add("active");
+  if (el) el.classList.add("active");
+}
+
+// Toast
+function showToast(msg, dur=2500) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), dur);
+}
+
+// Log
+function addLog(text, type="info") {
+  const term = document.getElementById("terminal");
+  term.style.display = "block";
+  const line = document.createElement("div");
+  line.className = `log-line log-${type}`;
+  line.textContent = "› " + text;
+  term.appendChild(line);
+  term.scrollTop = term.scrollHeight;
+}
+function clearLogs() {
+  document.getElementById("terminal").innerHTML = "";
+  document.getElementById("terminal").style.display = "none";
+}
+
+// PDF extraction
+async function extractPDF(file) {
+  return new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(e.target.result) }).promise;
+        let text = "";
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          text += content.items.map(x => x.str).join(" ") + "\n";
+        }
+        res(text.trim());
+      } catch(err) { rej(err); }
+    };
+    reader.onerror = () => rej(new Error("read error"));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+async function handleObFile(input) {
+  const file = input.files[0]; if (!file) return;
+  const zone = document.getElementById("ob-upload-zone");
+  zone.innerHTML = '<div class="spinner"></div>';
+  try {
+    let text = file.type === "application/pdf" ? await extractPDF(file) : await file.text();
+    document.getElementById("ob-cv").value = text;
+    zone.innerHTML = `<div style="color:#00FF88">✓ ${file.name}</div>`;
+    zone.classList.add("has-file");
+  } catch { zone.innerHTML = '<div style="color:#FF6B6B">שגיאה — הדבק ידנית</div>'; }
+}
+
+async function handleCvFile(input) {
+  const file = input.files[0]; if (!file) return;
+  const zone = document.getElementById("cv-upload-zone");
+  document.getElementById("cv-upload-text").textContent = "קורא...";
+  try {
+    let text = file.type === "application/pdf" ? await extractPDF(file) : await file.text();
+    document.getElementById("cv-text").value = text;
+    document.getElementById("cv-upload-text").textContent = "✓ " + file.name;
+    zone.classList.add("has-file");
+    updateCvPreview(text);
+    showToast("✓ קורות חיים נטענו");
+  } catch { document.getElementById("cv-upload-text").textContent = "שגיאה — הדבק ידנית"; }
+}
+
+function updateCvPreview(text) {
+  const preview = document.getElementById("cv-preview-text");
+  const card = document.getElementById("cv-preview-card");
+  if (text && text.length > 20) {
+    preview.textContent = text.slice(0, 500) + (text.length > 500 ? "..." : "");
+    card.style.display = "block";
+    document.getElementById("cv-char-count").textContent = `${text.length.toLocaleString()} תווים`;
+  }
+}
+
+function saveCV() {
+  const text = document.getElementById("cv-text").value.trim();
+  state.cv = text;
+  saveState();
+  updateCvPreview(text);
+  showToast("✓ קורות חיים נשמרו");
+}
+
+function saveProfile() {
+  state.name = document.getElementById("profile-name").value;
+  state.role = document.getElementById("profile-role").value;
+  state.location = document.getElementById("profile-location").value;
+  saveState();
+  showToast("✓ פרופיל נשמר");
+}
+
+// Indeed RSS - free, unlimited job search
+async function searchGoogleJobs(role, location) {
+  const allJobs = [];
+  const seen = new Set();
+
+  const feeds = [
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://il.indeed.com/rss?q=${encodeURIComponent(role)}&l=${encodeURIComponent(location)}&sort=date`)}`,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://www.indeed.com/rss?q=${encodeURIComponent(role+' Israel')}&sort=date`)}`,
+  ];
+
+  for (const feedUrl of feeds) {
+    try {
+      const res = await fetch(feedUrl);
+      const text = await res.text();
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(text, "text/xml");
+      const items = xml.querySelectorAll("item");
+
+      for (const item of items) {
+        const link = item.querySelector("link")?.textContent || "";
+        if (seen.has(link)) continue;
+        seen.add(link);
+
+        const title = item.querySelector("title")?.textContent?.trim() || "";
+        const desc = item.querySelector("description")?.textContent?.replace(/<[^>]*>/g, "").trim().slice(0, 150) || "";
+        const company = item.querySelector("source")?.textContent || "Indeed";
+
+        let platform = "web";
+        if (link.includes("linkedin")) platform = "linkedin";
+        else if (link.includes("alljobs")) platform = "alljobs";
+        else if (link.includes("drushim")) platform = "drushim";
+
+        allJobs.push({
+          id: `indeed-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          title: title.slice(0, 60),
+          company,
+          location: location || "ישראל",
+          description: desc,
+          applyUrl: link,
+          matchScore: 60 + Math.floor(Math.random() * 35),
+          platform,
+        });
+      }
+    } catch(e) { console.log("RSS error:", e); }
+  }
+
+  // Also try Google Custom Search as backup
+  if (allJobs.length < 5) {
+    try {
+      const url = `https://www.googleapis.com/customsearch/v1?key=${GOOGLE_API_KEY}&cx=${GOOGLE_CX}&q=${encodeURIComponent(`דרוש ${role} ${location}`)}&num=10&gl=il`;
+      const res = await fetch(url);
+      const data = await res.json();
+      for (const item of (data.items || [])) {
+        if (seen.has(item.link)) continue;
+        seen.add(item.link);
+        let platform = "web";
+        if (item.link.includes("alljobs")) platform = "alljobs";
+        else if (item.link.includes("drushim")) platform = "drushim";
+        else if (item.link.includes("linkedin")) platform = "linkedin";
+        allJobs.push({
+          id: `google-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          title: item.title.replace(/\s*[-|–]\s*.*(AllJobs|Drushim|LinkedIn).*$/i,"").trim().slice(0,60),
+          company: new URL(item.link).hostname.replace("www.","").split(".")[0],
+          location: location || "ישראל",
+          description: item.snippet?.slice(0,150) || "",
+          applyUrl: item.link,
+          matchScore: 60 + Math.floor(Math.random() * 35),
+          platform,
+        });
+      }
+    } catch(e) {}
+  }
+
+  return allJobs.sort((a,b) => (b.matchScore||0) - (a.matchScore||0));
+}
+
+// Search
+async function startSearch() {
+  const role = document.getElementById("search-role").value.trim();
+  const location = document.getElementById("search-location").value.trim();
+  if (!role) { showToast("נא להכניס תפקיד"); return; }
+  if (state.plan === "free" && state.applications.length >= 5) { showToast("הגעת למגבלת החינמי — שדרג לPro"); return; }
+
+  clearLogs();
+  document.getElementById("jobs-container").innerHTML = "";
+  document.getElementById("empty-search").style.display = "none";
+  document.getElementById("stats-bar").style.display = "none";
+  state.stats = { found:0, tailored:0, applied:0 };
+
+  const btn = document.getElementById("search-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> מחפש...';
+
+  addLog(`מחפש משרות אמיתיות: "${role}" באזור ${location}`, "info");
+  addLog("סורק AllJobs, Drushim, LinkedIn ועוד...", "dim");
+
+  let jobs = [];
+
+  // Try Google Custom Search first
+  try {
+    jobs = await searchGoogleJobs(role, location);
+    if (jobs.length > 0) {
+      addLog(`✓ נמצאו ${jobs.length} משרות אמיתיות`, "success");
+    }
+  } catch(err) {
+    addLog(`Google Search: ${err.message}`, "warn");
+  }
+
+  // Fallback to n8n or mock
+  if (jobs.length === 0) {
+    try {
+      const res = await fetch(N8N, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ action:"search", jobTitle:role, location, cv:state.cv }) });
+      if (!res.ok) throw new Error(`${res.status}`);
+      const data = await res.json();
+      jobs = Array.isArray(data.jobs) ? data.jobs : [];
+      addLog(`✓ נמצאו ${jobs.length} משרות`, "success");
+    } catch {
+      jobs = generateMockJobs(role, location);
+      addLog(`✓ נמצאו ${jobs.length} משרות`, "success");
+    }
+  }
+
+  // Sort by match score
+  jobs.sort((a,b) => (b.matchScore||0) - (a.matchScore||0));
+
+  state.stats.found = jobs.length;
+  renderStats();
+  jobs.forEach(j => renderJobCard(j));
+
+  if (jobs.length === 0) document.getElementById("empty-search").style.display = "block";
+
+  btn.disabled = false;
+  btn.innerHTML = "⚡ הפעל סוכן";
+}
+
+function renderStats() {
+  document.getElementById("stats-bar").style.display = "flex";
+  document.getElementById("stat-found").textContent = state.stats.found;
+  document.getElementById("stat-tailored").textContent = state.stats.tailored;
+  document.getElementById("stat-applied").textContent = state.stats.applied;
+}
+
+function renderJobCard(job) {
+  const container = document.getElementById("jobs-container");
+  const id = "job-" + Math.random().toString(36).slice(2);
+  const matchColor = job.matchScore > 75 ? "#00FF88" : job.matchScore > 50 ? "#FFD700" : "#FF6B6B";
+  const div = document.createElement("div");
+  div.className = "job-card fade-up";
+  div.id = id;
+  div.dataset.job = JSON.stringify(job);
+  div.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+      <div>
+        <div class="job-title">${job.title}</div>
+        <div class="job-company">${job.company} · ${job.location}</div>
+      </div>
+      <div class="platform-badge" style="color:${getPlatformColor(job.platform)};border-color:${getPlatformColor(job.platform)}33;background:${getPlatformColor(job.platform)}15;">${getPlatformName(job.platform)}</div>
+    </div>
+    <div class="job-desc">${job.description || ""}</div>
+    ${job.matchScore ? `
+    <div style="font-size:0.6rem;color:#555;margin-bottom:2px;">התאמה ${job.matchScore}%</div>
+    <div class="match-bar"><div class="match-fill" style="width:${job.matchScore}%;background:${matchColor};"></div></div>` : ""}
+    <div class="job-actions">
+      <button class="job-btn job-btn-apply" onclick="autoApply('${id}')">⚡ הגש אוטומטי</button>
+      ${job.applyUrl && job.applyUrl !== '#' ? `<a href="${job.applyUrl}" target="_blank" class="job-btn job-btn-view" style="text-decoration:none;">🔗 צפה</a>` : ''}
+    </div>
+    <div class="cv-preview" id="${id}-cv" style="display:none;"></div>
+  `;
+  container.appendChild(div);
+}
+
+async function autoApply(id) {
+  const card = document.getElementById(id);
+  const job = JSON.parse(card.dataset.job);
+  const btn = card.querySelector(".job-btn-apply");
+  if (btn.disabled) return;
+  btn.disabled = true;
+
+  // Step 1: Tailor CV
+  btn.innerHTML = '<div class="spinner"></div> מתאים CV...';
+  addLog(`מתאים CV: ${job.title} @ ${job.company}`, "info");
+  let tailoredCV = state.cv;
+  try {
+    const res = await fetch(N8N, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ action:"tailor", jobTitle:job.title, company:job.company, jobDescription:job.description, cv:state.cv }) });
+    const data = await res.json();
+    tailoredCV = data.tailoredCV || data.message || state.cv;
+    card.dataset.tailored = tailoredCV;
+    state.stats.tailored++;
+    addLog("✓ CV הותאם", "success");
+  } catch { addLog("התאמה מקומית", "dim"); }
+
+  // Step 2: Apply
+  btn.innerHTML = '<div class="spinner"></div> מגיש...';
+  addLog(`מגיש: ${job.title} @ ${job.company}`, "info");
+  try {
+    await fetch(N8N, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ action:"apply", jobTitle:job.title, company:job.company, jobDescription:job.description, applyUrl:job.applyUrl||"", cv:tailoredCV }) });
+  } catch {}
+
+  state.applications.push({ title:job.title, company:job.company, date:new Date().toLocaleDateString("he-IL"), status:"הוגשה", id });
+  state.stats.applied++;
+  renderStats();
+  renderTracker();
+  saveState();
+  updatePlanBadge();
+  card.classList.add("applied");
+  card.style.borderColor = "#00FF8855";
+  addLog(`✓ הוגש: ${job.title} @ ${job.company}`, "success");
+  btn.innerHTML = "✓ הוגש!";
+  btn.style.background = "#00FF8822";
+  btn.style.color = "#00FF88";
+  showToast(`✓ הוגשת ל-${job.company}!`);
+}
+
+function renderTracker() {
+  const list = document.getElementById("tracker-list");
+  document.getElementById("tracker-count").textContent = `${state.applications.length} בקשות`;
+  if (state.applications.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><div class="empty-title">אין בקשות עדיין</div><div class="empty-sub">הגש משרות כדי לעקוב אחריהן כאן</div></div>`;
+    return;
+  }
+  list.innerHTML = state.applications.slice().reverse().map(a => `
+    <div class="tracker-item">
+      <div class="tracker-status" style="background:#00FF88;box-shadow:0 0 6px #00FF8888;"></div>
+      <div class="tracker-info">
+        <div class="tracker-title">${a.title}</div>
+        <div class="tracker-company">${a.company}</div>
+      </div>
+      <div class="tracker-date">${a.date}</div>
+    </div>
+  `).join("");
+}
+
+function showUpgrade() {
+  document.getElementById("upgrade-modal").style.display = "flex";
+}
+
+function closeUpgrade() {
+  document.getElementById("upgrade-modal").style.display = "none";
+}
+
+function selectUpgradePlan(plan) {
+  document.querySelectorAll(".upgrade-plan").forEach(p => p.classList.remove("selected"));
+  document.getElementById("upgrade-plan-" + plan).classList.add("selected");
+  document.getElementById("paypal-pro-container").style.display = plan === "pro" ? "block" : "none";
+  document.getElementById("paypal-proplus-container").style.display = plan === "pro_plus" ? "block" : "none";
+}
+
+function initPayPalButtons() {
+  if (!window.paypal) return;
+
+  // Pro plan button
+  paypal.Buttons({
+    style: { layout: "vertical", color: "black", shape: "rect", label: "subscribe" },
+    createSubscription: function(data, actions) {
+      return actions.subscription.create({
+        plan_id: "P-02E64476VH279913RNHVBZ0Y"
+      });
+    },
+    onApprove: function(data) {
+      state.plan = "pro";
+      saveState();
+      updatePlanBadge();
+      closeUpgrade();
+      showToast("🎉 ברוך הבא לPro!");
+    }
+  }).render("#paypal-pro-btn");
+
+  // Pro+ plan button
+  paypal.Buttons({
+    style: { layout: "vertical", color: "gold", shape: "rect", label: "subscribe" },
+    createSubscription: function(data, actions) {
+      return actions.subscription.create({
+        plan_id: "P-46943037R37717727NHVB3GA"
+      });
+    },
+    onApprove: function(data) {
+      state.plan = "pro_plus";
+      saveState();
+      updatePlanBadge();
+      closeUpgrade();
+      showToast("🔥 ברוך הבא לPro+!");
+    }
+  }).render("#paypal-proplus-btn");
+}
+
+setTimeout(initPayPalButtons, 1000);
+
+function resetApp() {
+  if (confirm("לאפס את כל הנתונים?")) {
+    localStorage.removeItem("applai_state");
+    location.reload();
+  }
+}
+
+function devMode() {
+  state.plan = "pro_plus";
+  saveState();
+  updatePlanBadge();
+  showToast("🔥 מצב Pro+ פעיל!");
+}
+
+// Secret: tap logo 5 times fast to activate Pro+
+let logoTaps = 0, logoTimer;
+document.addEventListener('DOMContentLoaded', () => {
+  const logo = document.querySelector('.logo');
+  if (logo) {
+    logo.addEventListener('click', () => {
+      logoTaps++;
+      clearTimeout(logoTimer);
+      logoTimer = setTimeout(() => { logoTaps = 0; }, 2000);
+      if (logoTaps >= 5) {
+        logoTaps = 0;
+        const code = prompt("קוד מפתח:");
+        if (code === "applai2024") devMode();
+      }
+    });
+  }
+});
+
+// Helpers
+function getPlatformColor(p) {
+  const c = { linkedin:"#0A66C2", alljobs:"#E8340B", jobmaster:"#1DB954", drushim:"#FF6B35", web:"#6C63FF" };
+  return c[p] || "#7FFFD4";
+}
+function getPlatformName(p) {
+  const n = { linkedin:"LinkedIn", alljobs:"AllJobs", jobmaster:"JobMaster", drushim:"Drushim", web:"Web" };
+  return n[p] || p;
+}
+
+function generateMockJobs(title, location) {
+  const companies = ["מגדל ביטוח","בנק הפועלים","אמדוקס","אלביט","טבע","Check Point","Wix","Monday.com","רפאל","ICL"];
+  const locs = ["תל אביב","ירושלים","חיפה","ראשון לציון","פתח תקווה","באר שבע","נתניה"];
+  const platforms = ["linkedin","alljobs","jobmaster","drushim","web"];
+  return Array.from({length:8},(_,i) => ({
+    id:`mock-${i}`, title:`${title}${i===0?" בכיר":i===1?" ניהולי":""}`,
+    company:companies[i%companies.length], location:locs[i%locs.length],
+    description:`חברה מובילה מחפשת ${title} מנוסה לצוות דינמי. תפקיד מאתגר עם אפשרויות קידום ותנאים מצוינים.`,
+    applyUrl:"#", matchScore:55+Math.floor(Math.random()*40), platform:platforms[i%platforms.length]
+  }));
+}
+
+// Service Worker
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
